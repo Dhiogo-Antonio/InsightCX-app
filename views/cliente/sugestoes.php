@@ -1,4 +1,6 @@
+
 <?php
+
 session_start();
 
 if (!isset($_SESSION['usuario']) || !isset($_SESSION['token'])) {
@@ -16,10 +18,7 @@ $token = $_SESSION['token'];
 
 $urlApi = 'http://127.0.0.1:8000/api';
 
-$sugestoes = [];
 $retornos = [];
-
-$erro = '';
 $erroFeedbacks = '';
 
 function requisicaoApi($url, $token)
@@ -61,19 +60,6 @@ function formatarData($data)
     return date('d/m/Y', strtotime($data));
 }
 
-function nomeStatus($status)
-{
-    $status = strtolower($status);
-
-    $nomes = [
-        'pendente' => 'Pendente',
-        'em andamento' => 'Em andamento',
-        'concluida' => 'Concluída'
-    ];
-
-    return $nomes[$status] ?? 'Não informado';
-}
-
 function nomeStatusAtendimento($status)
 {
     $nomes = [
@@ -85,28 +71,6 @@ function nomeStatusAtendimento($status)
     ];
 
     return $nomes[$status] ?? 'Não informado';
-}
-
-
-// Buscar sugestões de melhoria
-
-$resultado = requisicaoApi(
-    $urlApi . '/sugestoes',
-    $token
-);
-
-if ($resultado['status'] === 401) {
-    $_SESSION = [];
-    session_destroy();
-
-    header('Location: ../../index.php');
-    exit;
-}
-
-if ($resultado['status'] === 200) {
-    $sugestoes = $resultado['dados'] ?? [];
-} else {
-    $erro = 'Não foi possível carregar as sugestões. Tente novamente.';
 }
 
 
@@ -141,6 +105,7 @@ if ($resultadoFeedbacks['status'] === 200) {
             ];
         }
     }
+
 } else {
     $erroFeedbacks = 'Não foi possível carregar as respostas do chatbot.';
 }
@@ -162,7 +127,7 @@ usort($retornos, function ($a, $b) {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>Respostas e sugestões | Insight CX</title>
+    <title>Respostas dos feedbacks | Insight CX</title>
 
     <link rel="stylesheet" href="../../assets/css/sugestoes.css">
 </head>
@@ -179,7 +144,7 @@ usort($retornos, function ($a, $b) {
             <a href="index.php">Início</a>
             <a href="enviar-feedback.php">Enviar feedback</a>
             <a href="meus-feedbacks.php">Meus feedbacks</a>
-            <a href="sugestoes.php" class="ativo">Sugestões</a>
+            <a href="sugestoes.php" class="ativo">Respostas</a>
         </nav>
 
         <div class="usuario">
@@ -197,20 +162,18 @@ usort($retornos, function ($a, $b) {
         <section class="cabecalho">
 
             <div>
-                <span class="subtitulo">EVOLUÇÃO E MELHORIAS</span>
+                <span class="subtitulo">ACOMPANHAMENTO E ATENDIMENTO</span>
 
-                <h1>Respostas e sugestões</h1>
+                <h1>Respostas dos feedbacks</h1>
 
                 <p>
-                    Acompanhe as respostas dos seus feedbacks e as melhorias
-                    propostas para os serviços da sua empresa.
+                    Acompanhe as respostas recebidas e o andamento
+                    dos seus feedbacks.
                 </p>
             </div>
 
         </section>
 
-
-        <!-- Respostas dos feedbacks -->
 
         <section class="lista-sugestoes">
 
@@ -265,9 +228,11 @@ usort($retornos, function ($a, $b) {
                         $feedback = $retorno['feedback'];
                         $analise = $retorno['analise'];
 
-                        $statusAtendimento = $analise['status_atendimento'] ?? '';
+                        $statusAtendimento =
+                            $analise['status_atendimento'] ?? '';
 
-                        $resposta = $analise['resposta_gerada'] ?? null;
+                        $resposta =
+                            $analise['resposta_gerada'] ?? null;
 
                         $respostaAdministrador =
                             $analise['resposta_administrador'] ?? null;
@@ -343,22 +308,22 @@ usort($retornos, function ($a, $b) {
 
                                 <?php if (!empty($resposta)): ?>
 
-                                    <strong>
-                                        Orientação do assistente virtual
-                                    </strong>
+                                    <div class="resposta">
 
-                                    <p>
-                                        <?= nl2br(escapar($resposta)) ?>
-                                    </p>
+                                        <strong>
+                                            Orientação do assistente virtual
+                                        </strong>
+
+                                        <p>
+                                            <?= nl2br(escapar($resposta)) ?>
+                                        </p>
+
+                                    </div>
 
                                 <?php endif; ?>
 
 
                                 <?php if ($tipoAtendimento === 'manual'): ?>
-
-                                    <strong>
-                                        Acompanhamento da equipe
-                                    </strong>
 
                                     <p>
                                         Seu feedback também foi encaminhado
@@ -367,87 +332,69 @@ usort($retornos, function ($a, $b) {
 
                                 <?php endif; ?>
 
-                                <div class="resposta">
-                                    <?php if (!empty($respostaAdministrador)): ?>
 
-                                        <strong>
-                                            Resposta da equipe responsável
-                                        </strong>
-                                        <br>
+                                <?php if (empty($resposta)): ?>
 
-                                        <p>
-                                            <?= nl2br(escapar($respostaAdministrador)) ?>
-                                        </p>
+                                    <div class="resposta">
 
-                                    <?php elseif ($statusAtendimento === 'aguardando_administrador'): ?>
+                                        <?php if (!empty($respostaAdministrador)): ?>
 
+                                            <strong>
+                                                Resposta da equipe responsável
+                                            </strong>
 
-                                        <strong>
-                                            Aguardando retorno da equipe
-                                        </strong>
-                                        <br>
+                                            <p>
+                                                <?= nl2br(escapar($respostaAdministrador)) ?>
+                                            </p>
 
-                                        <p>
-                                            Seu feedback foi encaminhado ao administrador.
-                                            Assim que houver uma resposta,
-                                            ela aparecerá aqui.
-                                        </p>
+                                        <?php elseif ($statusAtendimento === 'aguardando_administrador'): ?>
 
-                                    <?php elseif ($statusAtendimento === 'em_atendimento'): ?>
+                                            <strong>
+                                                Aguardando retorno da equipe
+                                            </strong>
 
-                                        <strong>
-                                            Atendimento em andamento
-                                        </strong>
-                                        <br>
+                                            <p>
+                                                Seu feedback foi encaminhado ao administrador.
+                                                Assim que houver uma resposta,
+                                                ela aparecerá aqui.
+                                            </p>
 
-                                        <p>
-                                            A equipe responsável está trabalhando
-                                            na sua solicitação.
-                                        </p>
+                                        <?php elseif ($statusAtendimento === 'em_atendimento'): ?>
 
-                                    <?php elseif ($statusAtendimento === 'aguardando_analise'): ?>
+                                            <strong>
+                                                Atendimento em andamento
+                                            </strong>
 
-                                        <strong>
-                                            Feedback em análise
-                                        </strong>
-                                        <br>
+                                            <p>
+                                                A equipe responsável está trabalhando
+                                                na sua solicitação.
+                                            </p>
 
-                                        <p>
-                                            Seu feedback está aguardando análise.
-                                        </p>
+                                        <?php elseif ($statusAtendimento === 'aguardando_analise'): ?>
 
-                                    <?php elseif (
-                                        empty($resposta)
-                                        && empty($respostaAdministrador)
-                                        && $statusAtendimento === 'finalizado'
-                                    ): ?>
+                                            <strong>
+                                                Feedback em análise
+                                            </strong>
 
-                                        <strong>
-                                            Atendimento finalizado
-                                        </strong>
-                                        <br>
+                                            <p>
+                                                Seu feedback está aguardando análise.
+                                            </p>
 
-                                        <p>
-                                            O atendimento deste feedback foi finalizado.
-                                        </p>
+                                        <?php elseif ($statusAtendimento === 'finalizado'): ?>
 
-                                    <?php elseif (
-                                        empty($resposta)
-                                        && empty($respostaAdministrador)
-                                        && $tipoAtendimento !== 'manual'
-                                    ): ?>
+                                            <strong>
+                                                Atendimento finalizado
+                                            </strong>
 
-                                        <strong>
-                                            Análise registrada
-                                        </strong>
-                                        <br>
+                                            <p>
+                                                O atendimento deste feedback foi finalizado.
+                                            </p>
 
-                                        <p>
-                                            Seu feedback possui uma análise registrada.
-                                        </p>
+                                        <?php endif; ?>
 
-                                    <?php endif; ?>
-                                </div>
+                                    </div>
+
+                                <?php endif; ?>
 
                             </div>
 
@@ -460,112 +407,6 @@ usort($retornos, function ($a, $b) {
             <?php endif; ?>
 
         </section>
-
-
-        <br>
-
-
-
-
-
-        <section class="lista-sugestoes">
-
-            <div class="resumo">
-
-                <div>
-                    <h2>Sugestões de melhoria</h2>
-
-                    <p>
-                        Confira as melhorias propostas pela equipe responsável.
-                    </p>
-                </div>
-
-                <span class="contador">
-                    <?= count($sugestoes) ?>
-                    <?= count($sugestoes) === 1 ? 'sugestão' : 'sugestões' ?>
-                </span>
-
-            </div>
-
-            <?php if ($erro): ?>
-
-                <div class="mensagem erro">
-                    <?= escapar($erro) ?>
-                </div>
-
-            <?php elseif (empty($sugestoes)): ?>
-
-                <section class="vazio">
-
-                    <div class="icone-vazio">
-                        <span>✦</span>
-                    </div>
-
-                    <h2>Nenhuma sugestão disponível</h2>
-
-                    <p>
-                        Quando a equipe cadastrar sugestões de melhoria,
-                        elas aparecerão nesta área.
-                    </p>
-
-                </section>
-
-            <?php else: ?>
-
-                <div class="cards-sugestoes">
-
-                    <?php foreach ($sugestoes as $sugestao): ?>
-
-                        <?php
-                        $status = strtolower($sugestao['status'] ?? '');
-                        ?>
-
-                        <article class="card-sugestao">
-
-                            <div class="card-topo">
-
-                                <span class="categoria">
-                                    MELHORIA PROPOSTA
-                                </span>
-
-                                <span class="status status-<?= escapar(str_replace(' ', '-', $status)) ?>">
-                                    <?= escapar(nomeStatus($status)) ?>
-                                </span>
-
-                            </div>
-
-                            <h3>
-                                <?= escapar($sugestao['titulo'] ?? 'Sem título') ?>
-                            </h3>
-
-                            <p class="descricao">
-                                <?= nl2br(escapar($sugestao['descricao'] ?? '')) ?>
-                            </p>
-
-                            <div class="informacoes">
-
-                                <div>
-                                    <span class="info-label">
-                                        Data da publicação
-                                    </span>
-
-                                    <strong>
-                                        <?= escapar(formatarData($sugestao['created_at'] ?? null)) ?>
-                                    </strong>
-                                </div>
-
-                            </div>
-
-                        </article>
-
-                    <?php endforeach; ?>
-
-                </div>
-
-            <?php endif; ?>
-
-        </section>
-
 
     </main>
 
